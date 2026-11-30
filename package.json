@@ -1,15 +1,11 @@
 {
   "name": "tomorrow-todo",
-  "version": "0.1.0",
-  "description": "Plan tomorrow's tasks before you sleep, and see an overview of what you achieved.",
-  "main": "server.js",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Plan tomorrow's tasks before you sleep, and see what you achieved.",
   "scripts": {
-    "start": "node server.js",
-    "test": "node --test",
-    "build:hosted": "node scripts/build-hosted.js"
-  },
-  "engines": {
-    "node": ">=18"
+    "dev": "npx wrangler dev",
+    "deploy": "npx wrangler deploy"
   },
   "license": "MIT"
 }

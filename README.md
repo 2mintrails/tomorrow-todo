@@ -1,52 +1,54 @@
-# Tomorrow — a simple "plan tonight" to-do app
+# Tomorrow — plan tonight, wake up sorted
 
-Plan the next day's tasks before you sleep, tick them off during the day, and see an overview of what you achieved.
+A home-screen app for planning the next day's tasks before you sleep, ticking them off during the day, and seeing what you achieved.
+Same setup as the Expense Manager: the app is a page on GitHub Pages, and your tasks live in a small private server on your Cloudflare account.
 
-## Features
-- **🌙 Plan tomorrow** — add tasks (with High/Medium/Low priority) for the next day. Opens by default after 6 pm.
-- **☀️ Today** — check off tasks as you go.
-- **Carry over** — one click moves unfinished tasks forward (today → tomorrow, or yesterday → today).
-- **📊 Overview** — done today, done this week, completion rate, day streak, a 7-day chart, and a list of recently achieved tasks.
+## How it fits together
 
-## Run it
-Requires Node.js 18+. No dependencies to install.
+| Piece | What it is | Why |
+|---|---|---|
+| `index.html`, `style.css`, `ui.js`, `store.js` | The app you open on your phone. Hosted free on GitHub Pages. | The code is public, but it holds **no tasks**, only the screens. |
+| `worker/index.js` | A small server on your Cloudflare account (`tomorrow-todo.twominutetrails.workers.dev`). | It receives each change and keeps it. |
+| The Store | A private SQLite database inside that server (a "Durable Object"). | This is where your tasks actually live. Only reachable through the server, and only with your PIN. |
+| PIN | A secret you choose, saved in GitHub Secrets and handed to Cloudflare. | Every request must carry it. 5 wrong tries locks the server (15 min, doubling up to 24 h). |
+| `.github/workflows/deploy-worker.yml` | An automatic job on GitHub. | Whenever the server code changes, it sends the new version to Cloudflare. |
+
+## One-time setup
+
+1. **Add three secrets**: GitHub → this repo → Settings → Secrets and variables → Actions → *New repository secret*:
+   - `CLOUDFLARE_API_TOKEN`: the same token the Expense Manager uses (or a new one: Cloudflare → My Profile → API Tokens → template **Edit Cloudflare Workers**).
+   - `CLOUDFLARE_ACCOUNT_ID`: Cloudflare dashboard → Workers & Pages → right-hand side, *Account ID*.
+   - `TODO_PIN`: any PIN you like (6+ digits recommended).
+2. **Deploy the server**: Actions tab → *Deploy server to Cloudflare* → *Run workflow*. When it turns green, the server is live at `https://tomorrow-todo.twominutetrails.workers.dev`.
+3. **Turn on the app page**: Settings → Pages → Source: *Deploy from a branch*, Branch: `main`, folder `/ (root)` → Save. After a minute the app is at `https://2mintrails.github.io/tomorrow-todo/`.
+4. **On your iPhone**: open that page in Safari → Share → *Add to Home Screen*. Open it and enter your PIN.
+
+## Everyday use
+
+- **Tomorrow**: add tasks with High / Medium / Low priority. Opens by default after 6 pm.
+- **Today**: tick tasks off. Unfinished tasks from yesterday can be moved to today in one tap (and today's to tomorrow).
+- **Overview**: done today, this week, completion rate, day streak, the last 7 days, and everything you've achieved. Download a CSV backup or lock the app from here.
+- **No signal?** Changes are kept on the phone and sent automatically once you're back online ("waiting to sync").
+- **Updates**: when a new version is pushed, the app reloads into it the next time you open it.
+
+## Changing the PIN
+
+Update the `TODO_PIN` secret, then re-run the deploy workflow. Each device will ask for the new PIN.
+
+## For development
 
 ```bash
-npm start          # or: node server.js
-# open http://localhost:3000
+echo "APP_PIN=123456" > .dev.vars
+npx wrangler dev --var ALLOWED_ORIGIN:http://localhost:5500   # server on :8787
+python3 -m http.server 5500                                    # the app; point SERVER in store.js at http://localhost:8787
 ```
 
-Use a different port with `PORT=4000 npm start`.
+Server API (every request needs the `X-PIN` header):
 
-## Hosted test version
-`hosted/index.html` is a single-file build of the same UI that stores tasks in your claude.ai account instead of the Node server, so it can be opened from phone or laptop without running anything:
-https://claude.ai/artifact/5TKhwd4TEknKnAyb3Xr3oU
-
-## Structure
-```
-server.js            # Node HTTP server: serves the UI + REST API, stores data in data/tasks.json
-public/              # Frontend (plain HTML/CSS/JS), same design language as the Expense manager
-  index.html
-  style.css          # dark + light theme (follows the device setting)
-  ui.js              # all screens; talks to a `store` object
-  store-api.js       # store backed by the REST API
-hosted/
-  store-cloud.js     # store backed by claude.ai cloud storage
-  index.html         # built single-file page: `npm run build:hosted`
-scripts/build-hosted.js
-test/api.test.js   # API tests (npm test)
-data/              # Created at runtime; git-ignored
-```
-
-## API
-| Method | Endpoint | Body / query |
+| Method | Path | |
 |---|---|---|
-| GET | `/api/tasks?date=YYYY-MM-DD` | list tasks for a day |
-| POST | `/api/tasks` | `{ title, date, priority }` |
-| PATCH | `/api/tasks/:id` | `{ title?, done?, priority?, date? }` |
-| DELETE | `/api/tasks/:id` | — |
-| POST | `/api/tasks/carry-over` | `{ from, to }` moves unfinished tasks |
-| GET | `/api/stats?today=YYYY-MM-DD` | overview numbers |
-
-## Ideas for later
-Reminders/notifications, recurring tasks, categories/tags, login + cloud database, mobile PWA install.
+| GET | `/api/ping` | check the PIN |
+| GET | `/api/tasks?from=YYYY-MM-DD&to=YYYY-MM-DD` | tasks in a date range (both optional) |
+| PUT | `/api/tasks/:id` | create or replace a task `{ title, date, priority, done, doneAt, createdAt }` |
+| DELETE | `/api/tasks/:id` | delete a task |
+| GET | `/api/export` | all tasks as CSV |

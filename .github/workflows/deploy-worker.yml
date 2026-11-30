@@ -1,0 +1,22 @@
+# Sends the server code to Cloudflare whenever it changes on main.
+name: Deploy server to Cloudflare
+on:
+  push:
+    branches: [main]
+    paths: ["worker/**", "wrangler.toml", ".github/workflows/deploy-worker.yml"]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      APP_PIN: ${{ secrets.TODO_PIN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy server with your PIN
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          secrets: |
+            APP_PIN

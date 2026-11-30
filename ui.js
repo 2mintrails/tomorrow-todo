@@ -135,8 +135,59 @@ $('tasks').addEventListener('click', (e) => {
   else if (e.target.closest('.del')) run(store.remove(id));
 });
 
-render();
-store.start((next) => { tasks = next; render(); })
-  .then((msg) => { if (msg && $('sync')) $('sync').textContent = msg; })
-  .catch((e) => toast('Could not load tasks: ' + ((e && e.message) || e)));
+// ---------- sign-in (PIN) ----------
+function showLock(msg) {
+  $('lock-view').classList.remove('hidden');
+  $('list-view').classList.add('hidden');
+  $('overview-view').classList.add('hidden');
+  $('tabbar').classList.add('hidden');
+  $('pin-err').textContent = msg || '';
+  $('pin').value = '';
+  setTimeout(() => $('pin').focus(), 50);
+}
+function showApp() {
+  $('lock-view').classList.add('hidden');
+  $('tabbar').classList.remove('hidden');
+  render();
+}
+$('pin-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const pin = $('pin').value.trim();
+  if (!pin) { $('pin-err').textContent = 'Enter your PIN'; return; }
+  $('pin-btn').disabled = true; $('pin-btn').textContent = 'Checking…';
+  try { await store.signIn(pin); showApp(); }
+  catch (err) { $('pin').value = ''; $('pin-err').textContent = err.code === 401 ? 'Incorrect PIN' : err.code ? err.message : "Can't connect right now"; }
+  finally { $('pin-btn').disabled = false; $('pin-btn').textContent = 'Unlock'; }
+});
+$('signout-btn').addEventListener('click', async () => {
+  try { await store.signOut(); tasks = []; showLock(); } catch (err) { toast(err.message); }
+});
+$('export-btn').addEventListener('click', async () => {
+  try {
+    const csv = await store.exportCsv();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+    a.download = 'tasks.csv'; document.body.appendChild(a); a.click(); a.remove();
+  } catch (err) { toast(err.message || "Couldn't download right now"); }
+});
+if (typeof APP_VERSION !== 'undefined') $('version').textContent = 'Version ' + APP_VERSION;
+
+// ---------- updates: phones keep an old copy of the app; reload when GitHub has a newer one ----------
+async function checkForUpdate() {
+  try {
+    const res = await fetch('./index.html?check=' + Date.now(), { cache: 'no-store' });
+    const m = (await res.text()).match(/const APP_VERSION = "([^"]+)"/);
+    if (m && typeof APP_VERSION !== 'undefined' && m[1] !== APP_VERSION) location.replace('./?v=' + encodeURIComponent(m[1]));
+  } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkForUpdate(); });
+
+// ---------- start ----------
+store.start({
+  onChange(next) { tasks = next; if (store.signedIn()) render(); },
+  onStatus(msg) { $('sync').textContent = msg; },
+  onLocked(msg) { showLock(msg); },
+});
+if (store.signedIn()) showApp(); else showLock();
+checkForUpdate();
 }
