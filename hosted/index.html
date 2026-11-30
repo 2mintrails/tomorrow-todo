@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tomorrow To-Do</title>
+  <style>
+:root {
+  color-scheme: dark;
+  --bg: #0f1220;
+  --panel: #171b2e;
+  --panel-2: #1f2440;
+  --text: #e8eaf6;
+  --muted: #8b90b0;
+  --accent: #7c8cff;
+  --accent-2: #a78bfa;
+  --good: #34d399;
+  --high: #f87171;
+  --medium: #fbbf24;
+  --low: #60a5fa;
+  --radius: 14px;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+  background: radial-gradient(1200px 600px at 20% -10%, #232a55 0%, var(--bg) 55%);
+  color: var(--text);
+  min-height: 100vh;
+}
+.app { max-width: 720px; margin: 0 auto; padding: 32px 20px 64px; }
+h1 { font-size: 2.4rem; margin: 0; letter-spacing: -0.03em; }
+.dot { color: var(--accent); }
+.tagline { color: var(--muted); margin: 4px 0 20px; }
+h2 { margin: 0; font-size: 1.4rem; }
+h3 { margin: 28px 0 12px; font-size: 1rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+.muted { color: var(--muted); margin: 2px 0 0; }
+.small { font-size: 0.85rem; }
+.hidden { display: none !important; }
+
+.tabs { display: flex; gap: 6px; background: var(--panel); padding: 6px; border-radius: var(--radius); }
+.tab {
+  flex: 1; border: 0; background: transparent; color: var(--muted);
+  padding: 10px; border-radius: 10px; font-size: 0.95rem; cursor: pointer;
+}
+.tab.active { background: var(--panel-2); color: var(--text); }
+
+section { margin-top: 24px; }
+.list-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.progress-pill { background: var(--panel-2); padding: 6px 12px; border-radius: 999px; font-size: 0.85rem; color: var(--muted); }
+
+form { display: flex; gap: 8px; }
+input, select {
+  background: var(--panel); border: 1px solid #2a3050; color: var(--text);
+  padding: 12px 14px; border-radius: 10px; font-size: 1rem;
+}
+input { flex: 1; min-width: 0; }
+input:focus, select:focus { outline: 2px solid var(--accent); border-color: transparent; }
+button[type="submit"], .ghost {
+  border: 0; border-radius: 10px; padding: 12px 18px; font-weight: 600; cursor: pointer;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white;
+}
+.ghost { background: transparent; color: var(--accent); padding: 6px 10px; }
+
+.carry {
+  margin-top: 12px; display: flex; justify-content: space-between; align-items: center;
+  background: #2a2440; padding: 8px 12px; border-radius: 10px; font-size: 0.9rem;
+}
+
+.tasks { list-style: none; padding: 0; margin: 16px 0 0; }
+.task {
+  display: flex; align-items: center; gap: 12px; background: var(--panel);
+  padding: 12px 14px; border-radius: var(--radius); margin-bottom: 8px;
+  border-left: 4px solid var(--medium); transition: opacity .2s;
+}
+.task.high { border-left-color: var(--high); }
+.task.low { border-left-color: var(--low); }
+.task.done { opacity: 0.55; }
+.task.done .t-title { text-decoration: line-through; }
+.task input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--good); cursor: pointer; flex: none; }
+.t-title { flex: 1; word-break: break-word; }
+.t-badge { font-size: 0.7rem; text-transform: uppercase; color: var(--muted); letter-spacing: .05em; }
+.t-del { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 1.1rem; padding: 4px; }
+.t-del:hover { color: var(--high); }
+.empty { text-align: center; color: var(--muted); padding: 32px 0; }
+
+.cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.card { background: var(--panel); border-radius: var(--radius); padding: 16px; text-align: center; }
+.num { font-size: 1.7rem; font-weight: 700; }
+.lbl { color: var(--muted); font-size: 0.8rem; margin-top: 4px; }
+@media (max-width: 560px) { .cards { grid-template-columns: repeat(2, 1fr); } }
+
+.chart { display: flex; gap: 8px; align-items: flex-end; height: 160px; background: var(--panel); border-radius: var(--radius); padding: 16px; }
+.bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; }
+.bar-stack { flex: 1; width: 100%; max-width: 36px; display: flex; flex-direction: column; justify-content: flex-end; position: relative; }
+.bar-planned { background: var(--panel-2); border-radius: 6px; width: 100%; position: absolute; bottom: 0; }
+.bar-done { background: linear-gradient(180deg, var(--good), #059669); border-radius: 6px; width: 100%; position: absolute; bottom: 0; }
+.bar-lbl { font-size: 0.72rem; color: var(--muted); margin-top: 6px; }
+.bar-val { font-size: 0.72rem; margin-bottom: 4px; }
+
+.achieved { list-style: none; padding: 0; margin: 0; }
+.achieved li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 14px; background: var(--panel); border-radius: 10px; margin-bottom: 6px; }
+.achieved li span:last-child { color: var(--muted); font-size: 0.85rem; white-space: nowrap; }
+
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#2a2440;color:var(--text);padding:10px 16px;border-radius:10px;font-size:.9rem;z-index:10}
+.sync{font-size:.8rem;color:var(--muted);margin-top:8px}
+button{min-height:44px}
+input,select{font-size:16px}
+
+</style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <h1>Tomorrow<span class="dot">.</span></h1>
+      <p class="tagline">Plan tonight. Wake up sorted.</p>
+      <p id="sync" class="sync">Connecting…</p>
+      <nav class="tabs" role="tablist">
+        <button class="tab active" data-view="tomorrow">🌙 Plan tomorrow</button>
+        <button class="tab" data-view="today">☀️ Today</button>
+        <button class="tab" data-view="overview">📊 Overview</button>
+      </nav>
+    </header>
+
+    <!-- Task list view (used for both Today and Tomorrow) -->
+    <section id="list-view">
+      <div class="list-head">
+        <div>
+          <h2 id="list-title"></h2>
+          <p id="list-date" class="muted"></p>
+        </div>
+        <div id="progress" class="progress-pill"></div>
+      </div>
+
+      <form id="add-form" autocomplete="off">
+        <input id="title" placeholder="What do you want to get done?" maxlength="200" required />
+        <select id="priority" title="Priority">
+          <option value="high">High</option>
+          <option value="medium" selected>Medium</option>
+          <option value="low">Low</option>
+        </select>
+        <button type="submit">Add</button>
+      </form>
+
+      <div id="carry" class="carry hidden">
+        <span id="carry-text"></span>
+        <button id="carry-btn" class="ghost">Move to tomorrow →</button>
+      </div>
+
+      <ul id="tasks" class="tasks"></ul>
+      <p id="empty" class="empty hidden"></p>
+    </section>
+
+    <!-- Overview -->
+    <section id="overview-view" class="hidden">
+      <div class="cards">
+        <div class="card"><div class="num" id="s-today">0/0</div><div class="lbl">Done today</div></div>
+        <div class="card"><div class="num" id="s-week">0</div><div class="lbl">Done this week</div></div>
+        <div class="card"><div class="num" id="s-rate">0%</div><div class="lbl">Completion rate</div></div>
+        <div class="card"><div class="num" id="s-streak">0</div><div class="lbl">Day streak 🔥</div></div>
+      </div>
+
+      <h3>Last 7 days</h3>
+      <div id="chart" class="chart"></div>
+
+      <h3>Recently achieved</h3>
+      <ul id="achieved" class="achieved"></ul>
+      <p class="muted small">Total tasks completed: <strong id="s-total">0</strong></p>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+  <script>
+{
+// Hosted build: same UI as public/app.js, but the "backend" is the artifact's
+// per-user cloud store (data/users/<id>) instead of the Node server.
+const pad = (n) => String(n).padStart(2, '0');
+const fmt = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const shift = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return fmt(d); };
+const todayStr = () => shift(0), tomorrowStr = () => shift(1), yesterdayStr = () => shift(-1);
+const addDays = (s, n) => { const d = new Date(s + 'T00:00:00'); d.setDate(d.getDate() + n); return fmt(d); };
+const pretty = (s) => new Date(s + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+const shortDay = (s) => new Date(s + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'short' });
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ORDER = { high: 0, medium: 1, low: 2 };
+
+let tasks = [];          // all of this user's tasks
+let col = null;          // db collection ref, or null => local-only mode
+let view = new Date().getHours() >= 18 ? 'tomorrow' : 'today';
+
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.remove('hidden');
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add('hidden'), 3000);
+}
+function saveLocal() { try { localStorage.setItem('tomorrow-tasks', JSON.stringify(tasks)); } catch {} }
+function loadLocal() { try { tasks = JSON.parse(localStorage.getItem('tomorrow-tasks')) || []; } catch { tasks = []; } }
+
+// ---------- data layer (mirrors the REST API in server.js) ----------
+const store = {
+  async add(title, date, priority) {
+    const t = { title: title.slice(0, 200), date, priority, done: false, doneAt: null, createdAt: new Date().toISOString() };
+    if (col) { await col.add(t); return; }
+    tasks.push({ id: crypto.randomUUID(), ...t }); saveLocal(); render();
+  },
+  async patch(id, changes) {
+    if (col) { await col.doc(id).update(changes); return; }
+    Object.assign(tasks.find((t) => t.id === id), changes); saveLocal(); render();
+  },
+  async remove(id) {
+    if (col) { await col.doc(id).delete(); return; }
+    tasks = tasks.filter((t) => t.id !== id); saveLocal(); render();
+  },
+  async carry(from, to) {
+    for (const t of tasks.filter((t) => t.date === from && !t.done)) await store.patch(t.id, { date: to });
+  },
+};
+const run = (p) => p.catch((e) => toast(e && e.code === 'quota_exceeded' ? 'Storage is full — delete some old tasks.' : 'Could not save: ' + (e && e.message || e)));
+
+// ---------- stats (same logic as server.js computeStats) ----------
+function stats(today) {
+  const byDate = {};
+  for (const t of tasks) { byDate[t.date] ??= { date: t.date, planned: 0, done: 0 }; byDate[t.date].planned++; if (t.done) byDate[t.date].done++; }
+  const last7 = []; for (let i = 6; i >= 0; i--) { const d = addDays(today, -i); last7.push(byDate[d] || { date: d, planned: 0, done: 0 }); }
+  let streak = 0, c = byDate[today]?.done ? today : addDays(today, -1);
+  while (byDate[c]?.done) { streak++; c = addDays(c, -1); }
+  const past = tasks.filter((t) => t.date <= today);
+  return {
+    today: byDate[today] || { planned: 0, done: 0 },
+    week: last7.reduce((a, d) => a + d.done, 0),
+    rate: past.length ? Math.round(past.filter((t) => t.done).length / past.length * 100) : 0,
+    streak, last7,
+    totalDone: tasks.filter((t) => t.done).length,
+    recent: tasks.filter((t) => t.done).sort((a, b) => (b.doneAt || '').localeCompare(a.doneAt || '')).slice(0, 15),
+  };
+}
+
+// ---------- render ----------
+const currentDate = () => (view === 'tomorrow' ? tomorrowStr() : todayStr());
+function renderList() {
+  const date = currentDate();
+  $('list-title').textContent = view === 'tomorrow' ? "Tomorrow's plan" : "Today's tasks";
+  $('list-date').textContent = pretty(date);
+  $('title').placeholder = view === 'tomorrow' ? 'What do you want to get done tomorrow?' : 'Add something for today…';
+  const list = tasks.filter((t) => t.date === date)
+    .sort((a, b) => a.done - b.done || ORDER[a.priority] - ORDER[b.priority] || a.createdAt.localeCompare(b.createdAt));
+  const done = list.filter((t) => t.done).length;
+  $('progress').textContent = list.length ? `${done}/${list.length} done` : 'No tasks yet';
+  $('tasks').innerHTML = list.map((t) => `
+    <li class="task ${esc(t.priority)} ${t.done ? 'done' : ''}" data-id="${esc(t.id)}">
+      <input type="checkbox" ${t.done ? 'checked' : ''} aria-label="Mark done" />
+      <span class="t-title">${esc(t.title)}</span>
+      <span class="t-badge">${esc(t.priority)}</span>
+      <button class="t-del" title="Delete" aria-label="Delete">✕</button>
+    </li>`).join('');
+  $('empty').classList.toggle('hidden', list.length > 0);
+  $('empty').textContent = view === 'tomorrow' ? 'Nothing planned yet. Add a few things before you sleep.' : 'Nothing on today. Plan tomorrow tonight!';
+
+  const from = view === 'tomorrow' ? todayStr() : yesterdayStr();
+  const pending = tasks.filter((t) => t.date === from && !t.done);
+  $('carry').classList.toggle('hidden', !pending.length);
+  $('carry-text').textContent = `${pending.length} unfinished from ${view === 'tomorrow' ? 'today' : 'yesterday'}`;
+  $('carry-btn').textContent = view === 'tomorrow' ? 'Move to tomorrow →' : 'Move to today →';
+  $('carry-btn').onclick = () => run(store.carry(from, date));
+}
+function renderOverview() {
+  const s = stats(todayStr());
+  $('s-today').textContent = `${s.today.done}/${s.today.planned}`;
+  $('s-week').textContent = s.week;
+  $('s-rate').textContent = `${s.rate}%`;
+  $('s-streak').textContent = s.streak;
+  $('s-total').textContent = s.totalDone;
+  const max = Math.max(1, ...s.last7.map((d) => d.planned));
+  $('chart').innerHTML = s.last7.map((d) => `
+    <div class="bar-wrap" title="${d.done} of ${d.planned} done">
+      <div class="bar-val">${d.planned ? `${d.done}/${d.planned}` : ''}</div>
+      <div class="bar-stack">
+        <div class="bar-planned" style="height:${(d.planned / max) * 100}%"></div>
+        <div class="bar-done" style="height:${(d.done / max) * 100}%"></div>
+      </div>
+      <div class="bar-lbl">${d.date === todayStr() ? 'Today' : shortDay(d.date)}</div>
+    </div>`).join('');
+  $('achieved').innerHTML = s.recent.length
+    ? s.recent.map((t) => `<li><span>✓ ${esc(t.title)}</span><span>${esc(pretty(t.date))}</span></li>`).join('')
+    : '<li><span class="muted">Complete a task and it will show up here.</span></li>';
+}
+function render() {
+  document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
+  const ov = view === 'overview';
+  $('list-view').classList.toggle('hidden', ov);
+  $('overview-view').classList.toggle('hidden', !ov);
+  ov ? renderOverview() : renderList();
+}
+
+// ---------- events ----------
+document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => { view = b.dataset.view; render(); }));
+$('add-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const title = $('title').value.trim();
+  if (!title) return;
+  run(store.add(title, currentDate(), $('priority').value));
+  $('title').value = ''; $('title').focus();
+});
+$('tasks').addEventListener('click', (e) => {
+  const li = e.target.closest('.task'); if (!li) return;
+  if (e.target.matches('input[type="checkbox"]')) run(store.patch(li.dataset.id, { done: e.target.checked, doneAt: e.target.checked ? new Date().toISOString() : null }));
+  else if (e.target.matches('.t-del')) run(store.remove(li.dataset.id));
+});
+
+// ---------- connect to cloud storage ----------
+loadLocal(); render();
+(async () => {
+  let db = null, uid = null;
+  try {
+    db = window.claude && await window.claude.use('db');
+    const user = window.claude && await window.claude.use('user');
+    uid = user && await user.id();
+  } catch {}
+  if (!db || !uid) { $('sync').textContent = 'Saved in this browser only (sign in to claude.ai to sync).'; return; }
+  col = db.collection('data/users/' + uid);
+  const timer = setTimeout(() => { $('sync').textContent = "Can't reach cloud storage yet — retrying…"; }, 10000);
+  col.onSnapshot((snap) => {
+    tasks = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    if (!snap.metadata.fromCache) { clearTimeout(timer); $('sync').textContent = 'Synced to your account — works on phone and laptop.'; }
+    render();
+  }, (err) => { clearTimeout(timer); col = null; loadLocal(); render(); $('sync').textContent = 'Cloud sync unavailable — saving in this browser.'; });
+})();
+}
+
+  </script>
+</body>
+</html>

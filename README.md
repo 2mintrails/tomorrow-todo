@@ -18,6 +18,10 @@ npm start          # or: node server.js
 
 Use a different port with `PORT=4000 npm start`.
 
+## Hosted test version
+`hosted/index.html` is a single-file build of the same UI that stores tasks in your claude.ai account instead of the Node server, so it can be opened from phone or laptop without running anything:
+https://claude.ai/artifact/5TKhwd4TEknKnAyb3Xr3oU
+
 ## Structure
 ```
 server.js          # Node HTTP server: serves the UI + REST API, stores data in data/tasks.json
