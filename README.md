@@ -24,11 +24,16 @@ https://claude.ai/artifact/5TKhwd4TEknKnAyb3Xr3oU
 
 ## Structure
 ```
-server.js          # Node HTTP server: serves the UI + REST API, stores data in data/tasks.json
-public/            # Frontend (plain HTML/CSS/JS)
+server.js            # Node HTTP server: serves the UI + REST API, stores data in data/tasks.json
+public/              # Frontend (plain HTML/CSS/JS), same design language as the Expense manager
   index.html
-  style.css
-  app.js
+  style.css          # dark + light theme (follows the device setting)
+  ui.js              # all screens; talks to a `store` object
+  store-api.js       # store backed by the REST API
+hosted/
+  store-cloud.js     # store backed by claude.ai cloud storage
+  index.html         # built single-file page: `npm run build:hosted`
+scripts/build-hosted.js
 test/api.test.js   # API tests (npm test)
 data/              # Created at runtime; git-ignored
 ```
