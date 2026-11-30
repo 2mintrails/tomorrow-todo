@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tomorrow — plan tonight, win the day</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <main class="app">
+    <header>
+      <h1>Tomorrow<span class="dot">.</span></h1>
+      <p class="tagline">Plan tonight. Wake up sorted.</p>
+      <nav class="tabs" role="tablist">
+        <button class="tab active" data-view="tomorrow">🌙 Plan tomorrow</button>
+        <button class="tab" data-view="today">☀️ Today</button>
+        <button class="tab" data-view="overview">📊 Overview</button>
+      </nav>
+    </header>
+
+    <!-- Task list view (used for both Today and Tomorrow) -->
+    <section id="list-view">
+      <div class="list-head">
+        <div>
+          <h2 id="list-title"></h2>
+          <p id="list-date" class="muted"></p>
+        </div>
+        <div id="progress" class="progress-pill"></div>
+      </div>
+
+      <form id="add-form" autocomplete="off">
+        <input id="title" placeholder="What do you want to get done?" maxlength="200" required />
+        <select id="priority" title="Priority">
+          <option value="high">High</option>
+          <option value="medium" selected>Medium</option>
+          <option value="low">Low</option>
+        </select>
+        <button type="submit">Add</button>
+      </form>
+
+      <div id="carry" class="carry hidden">
+        <span id="carry-text"></span>
+        <button id="carry-btn" class="ghost">Move to tomorrow →</button>
+      </div>
+
+      <ul id="tasks" class="tasks"></ul>
+      <p id="empty" class="empty hidden"></p>
+    </section>
+
+    <!-- Overview -->
+    <section id="overview-view" class="hidden">
+      <div class="cards">
+        <div class="card"><div class="num" id="s-today">0/0</div><div class="lbl">Done today</div></div>
+        <div class="card"><div class="num" id="s-week">0</div><div class="lbl">Done this week</div></div>
+        <div class="card"><div class="num" id="s-rate">0%</div><div class="lbl">Completion rate</div></div>
+        <div class="card"><div class="num" id="s-streak">0</div><div class="lbl">Day streak 🔥</div></div>
+      </div>
+
+      <h3>Last 7 days</h3>
+      <div id="chart" class="chart"></div>
+
+      <h3>Recently achieved</h3>
+      <ul id="achieved" class="achieved"></ul>
+      <p class="muted small">Total tasks completed: <strong id="s-total">0</strong></p>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+# Tomorrow — a simple "plan tonight" to-do app
+
+Plan the next day's tasks before you sleep, tick them off during the day, and see an overview of what you achieved.
+
+## Features
+- **🌙 Plan tomorrow** — add tasks (with High/Medium/Low priority) for the next day. Opens by default after 6 pm.
+- **☀️ Today** — check off tasks as you go.
+- **Carry over** — one click moves unfinished tasks forward (today → tomorrow, or yesterday → today).
+- **📊 Overview** — done today, done this week, completion rate, day streak, a 7-day chart, and a list of recently achieved tasks.
+
+## Run it
+Requires Node.js 18+. No dependencies to install.
+
+```bash
+npm start          # or: node server.js
+# open http://localhost:3000
+```
+
+Use a different port with `PORT=4000 npm start`.
+
+## Structure
+```
+server.js          # Node HTTP server: serves the UI + REST API, stores data in data/tasks.json
+public/            # Frontend (plain HTML/CSS/JS)
+  index.html
+  style.css
+  app.js
+test/api.test.js   # API tests (npm test)
+data/              # Created at runtime; git-ignored
+```
+
+## API
+| Method | Endpoint | Body / query |
+|---|---|---|
+| GET | `/api/tasks?date=YYYY-MM-DD` | list tasks for a day |
+| POST | `/api/tasks` | `{ title, date, priority }` |
+| PATCH | `/api/tasks/:id` | `{ title?, done?, priority?, date? }` |
+| DELETE | `/api/tasks/:id` | — |
+| POST | `/api/tasks/carry-over` | `{ from, to }` moves unfinished tasks |
+| GET | `/api/stats?today=YYYY-MM-DD` | overview numbers |
+
+## Ideas for later
+Reminders/notifications, recurring tasks, categories/tags, login + cloud database, mobile PWA install.
